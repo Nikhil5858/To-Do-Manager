@@ -3,6 +3,9 @@ $(document).ready(function () {
     let tasks_array = [];
 
     let container = $(".row.g-4").eq(1);
+    let isEditing = false;
+    let currentEditId = null;
+
 
     renderTasks(); 
 
@@ -19,19 +22,37 @@ $(document).ready(function () {
             return;
         }
 
-        let task = {
-            id: Date.now(),
-            name,
-            description,    
-            category,
-            deadline,
-            status
-        };
-
-        tasks_array.push(task);
+        if (isEditing) {
+            updateTask(currentEditId, name, description, category, deadline, status);
+        } else {
+            let task = {
+                id: Date.now(),
+                name,
+                description,    
+                category,
+                deadline,
+                status
+            };
+            tasks_array.push(task);
+        }
         renderTasks();
         clearForm();
     });
+
+    $("#ResetFilter").click(function () {
+        resetFilter();
+    })
+
+    $(document).on('click', '.delete-task', function() {
+        let taskId = $(this).data("id");
+        deleteTask(taskId);
+    });
+
+    $(document).on('click', '.edit-task', function() {
+        let taskId = $(this).data("id");
+        editTask(taskId);
+    });
+
 
     function renderTasks() {
 
@@ -45,16 +66,21 @@ $(document).ready(function () {
         tasks_array.forEach(task => {
 
             let dueText = getDueText(task.deadline);
+            let statusBadge = getStatusBadge(task.status);
 
             let card = `
                 <div class="col-lg-6">
-                    <div class="card p-3 shadow-sm">
+                    <div class="card p-3 shadow-sm position-relative">
+                        <div class="position-absolute top-0 end-0 p-3">
+                            <i class="bi bi-pencil-square me-2 edit-task" data-id="${task.id}" style="cursor: pointer;"></i>
+                            <i class="bi bi-trash3 delete-task" data-id="${task.id}" style="cursor: pointer;"></i>
+                        </div>
                         <h5>Task Name : ${task.name}</h5>
-                        <p class="text-muted mb-1">Task Description : ${task.description}</p>
+                        <p class="mb-1">Task Description : ${task.description}</p>
 
                         <div class="mb-2">
                             Task Category : <span class="badge bg-success">${task.category}</span>
-                            Task Status : <span class="badge bg-warning text-dark">${task.status}</span>
+                            Task Status : ${statusBadge}</span>
                         </div>
 
                         <div class="small mb2">
@@ -70,6 +96,62 @@ $(document).ready(function () {
 
     }
 
+    function getStatusBadge(status) {
+        switch(status) {
+            case 'Completed':
+                return '<span class="badge bg-success">Completed</span>';
+            case 'In Progress':
+                return '<span class="badge bg-primary">In Progress</span>';
+            case 'Pending':
+                return '<span class="badge bg-warning text-dark">Pending</span>';
+            default:
+                return '<span class="badge bg-secondary">' + status + '</span>';
+        }
+    }
+
+    function deleteTask(taskId) {
+        if (confirm("you want to delete this task?")) {
+            tasks_array = tasks_array.filter(task => task.id != taskId);
+            renderTasks();
+        }else{
+            alert("Something Wrong!");
+        }
+    }
+
+    function editTask(taskId) {
+        let taskToEdit = tasks_array.find(task => task.id == taskId);
+        
+        if (taskToEdit) {
+            $("#taskName").val(taskToEdit.name);
+            $("#taskDesc").val(taskToEdit.description);
+            $("#taskCategory").val(taskToEdit.category);
+            $("#taskDeadline").val(taskToEdit.deadline);
+            $("#taskStatus").val(taskToEdit.    status);
+            
+            $("#AddTask").text("Update Task").removeClass("btn-primary").addClass("btn-warning");
+
+            isEditing = true;
+            currentEditId = taskId;
+        }
+    }
+
+    function updateTask(taskId, name, description, category, deadline, status) {
+        let taskIndex = tasks_array.findIndex(task => task.id == taskId);
+        
+        if (taskIndex != -1) {
+            tasks_array[taskIndex] = {
+                id: taskId,
+                name,
+                description,
+                category,
+                deadline,
+                status
+            };
+            resetEditMode();
+            alert("Task updated successfully!");
+        }
+    }
+
     function getDueText(deadline) {
         let today = new Date();
         let dueDate = new Date(deadline);
@@ -82,11 +164,25 @@ $(document).ready(function () {
         return `Past Due`;
     }
 
+    function resetEditMode() {
+        isEditing = false;
+        currentEditId = null;
+        $("#AddTask").text("Add Task").removeClass("btn-warning").addClass("btn-primary");
+    }
+
     function clearForm() {
         $("#taskName").val("");
         $("#taskDesc").val("");
-        $("#taskCategory").val("");
+        $("#taskCategory").val("Personal");
         $("#taskDeadline").val("");
-        $("#taskStatus").val("");
+        $("#taskStatus").val("In Progress");
+
+        resetEditMode();
+    }
+
+    function resetFilter() {
+        $("#SelectTaskCategory").val("All Categories");
+        $("#SelectTaskStatus").val("All Status");
+        $("#SelectTaskDeadline").val("All Deadlines");
     }
 });
