@@ -1,16 +1,13 @@
 $(document).ready(function () {
 
     let tasks_array = [];
-
     let container = $(".row.g-4").eq(1);
     let isEditing = false;
     let currentEditId = null;
 
-
     renderTasks(); 
 
     $("#AddTask").click(function () {
-
         let name = $("#taskName").val();
         let description = $("#taskDesc").val();
         let category = $("#taskCategory").val();
@@ -41,7 +38,16 @@ $(document).ready(function () {
 
     $("#ResetFilter").click(function () {
         resetFilter();
-    })
+    });
+
+    $("#searchInput").on("keyup", function() {
+        let searchValue = $(this).val().toLowerCase();
+        filterAndRenderTasks();
+    });
+
+    $("#SelectTaskCategory, #SelectTaskStatus, #SelectTaskDeadline").change(function() {
+        filterAndRenderTasks();
+    });
 
     $(document).on('click', '.delete-task', function() {
         let taskId = $(this).data("id");
@@ -53,18 +59,15 @@ $(document).ready(function () {
         editTask(taskId);
     });
 
-
-    function renderTasks() {
-
+    function renderFilteredTasks(filteredTasks) {
         container.html(""); 
 
-        if (tasks_array.length === 0) {
-            container.html(`<p class="text-center text-muted">No Tasks to Display</p>`);
+        if (filteredTasks.length == 0) {
+            container.html(`<p class="text-center text-muted">No Tasks Found</p>`);
             return; 
         }
 
-        tasks_array.forEach(task => {
-
+        filteredTasks.forEach(task => {
             let dueText = getDueText(task.deadline);
             let statusBadge = getStatusBadge(task.status);
 
@@ -93,7 +96,33 @@ $(document).ready(function () {
 
             container.append(card);
         });
+    }
 
+    function filterAndRenderTasks() {
+        let searchValue = $("#searchInput").val().toLowerCase();
+        let categoryFilter = $("#SelectTaskCategory").val();
+        let statusFilter = $("#SelectTaskStatus").val();
+        let deadlineFilter = $("#SelectTaskDeadline").val();
+
+        let filteredTasks = tasks_array.filter(task => {
+            let Search = task.name.toLowerCase().includes(searchValue)
+            
+            let Category = categoryFilter == "All Categories" || task.category == categoryFilter;
+            
+            let Status = statusFilter == "All Status" || task.status == statusFilter;
+            
+            let Deadline = deadlineFilter == "All Deadlines" || 
+            getDueText(task.deadline).toLowerCase().includes(deadlineFilter.toLowerCase());
+
+            return Search && Category && Status && Deadline;
+            
+        });
+
+        renderFilteredTasks(filteredTasks);
+    }
+
+    function renderTasks() {
+        filterAndRenderTasks();
     }
 
     function getStatusBadge(status) {
@@ -110,11 +139,11 @@ $(document).ready(function () {
     }
 
     function deleteTask(taskId) {
-        if (confirm("you want to delete this task?")) {
+        if (confirm("Are you sure you want to delete this task?")) {
             tasks_array = tasks_array.filter(task => task.id != taskId);
             renderTasks();
-        }else{
-            alert("Something Wrong!");
+        } else {
+            alert("Deletion cancelled!");
         }
     }
 
@@ -126,7 +155,7 @@ $(document).ready(function () {
             $("#taskDesc").val(taskToEdit.description);
             $("#taskCategory").val(taskToEdit.category);
             $("#taskDeadline").val(taskToEdit.deadline);
-            $("#taskStatus").val(taskToEdit.    status);
+            $("#taskStatus").val(taskToEdit.status);
             
             $("#AddTask").text("Update Task").removeClass("btn-primary").addClass("btn-warning");
 
@@ -184,5 +213,7 @@ $(document).ready(function () {
         $("#SelectTaskCategory").val("All Categories");
         $("#SelectTaskStatus").val("All Status");
         $("#SelectTaskDeadline").val("All Deadlines");
+        $("#searchInput").val(""); 
+        renderTasks(); 
     }
 });
