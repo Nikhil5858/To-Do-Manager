@@ -1,23 +1,26 @@
 $(document).ready(function () {
 
-    let tasks_array = [];
+    let tasks_array = loadTasks();
+
     let container = $(".row.g-4").eq(1);
     let isEditing = false;
     let currentEditId = null;
 
     renderTasks(); 
 
-    $("#AddTask").click(function () {
+    $("#AddTask").click(function (e) {
+
+        e.preventDefault();
+
+        if (!validateForm()) {
+            return;
+        }
+
         let name = $("#taskName").val();
         let description = $("#taskDesc").val();
         let category = $("#taskCategory").val();
         let deadline = $("#taskDeadline").val();
         let status = $("#taskStatus").val();
-
-        if (name == "" || description=="" || category=="" || status=="" || deadline == "") {
-            alert("Fill All Fields!");
-            return;
-        }
 
         if (isEditing) {
             updateTask(currentEditId, name, description, category, deadline, status);
@@ -25,12 +28,13 @@ $(document).ready(function () {
             let task = {
                 id: Date.now(),
                 name,
-                description,    
+                description,
                 category,
                 deadline,
                 status
             };
             tasks_array.push(task);
+            saveTasks(); 
         }
         renderTasks();
         clearForm();
@@ -40,31 +44,39 @@ $(document).ready(function () {
         resetFilter();
     });
 
-    $("#searchInput").on("keyup", function() {
-        let searchValue = $(this).val().toLowerCase();
+    $("#searchInput").on("keyup", function () {
         filterAndRenderTasks();
     });
 
-    $("#SelectTaskCategory, #SelectTaskStatus, #SelectTaskDeadline").change(function() {
+    $("#SelectTaskCategory, #SelectTaskStatus, #SelectTaskDeadline").change(function () {
         filterAndRenderTasks();
     });
 
-    $(document).on('click', '.delete-task', function() {
+    $(document).on('click', '.delete-task', function () {
         let taskId = $(this).data("id");
         deleteTask(taskId);
     });
 
-    $(document).on('click', '.edit-task', function() {
+    $(document).on('click', '.edit-task', function () {
         let taskId = $(this).data("id");
         editTask(taskId);
     });
 
+    function loadTasks() {
+        let data = localStorage.getItem("tasks");
+        return data ? JSON.parse(data) : [];
+    }
+
+    function saveTasks() {
+        localStorage.setItem("tasks", JSON.stringify(tasks_array));
+    }
+
     function renderFilteredTasks(filteredTasks) {
-        container.html(""); 
+        container.html("");
 
         if (filteredTasks.length == 0) {
             container.html(`<p class="text-center text-muted">No Tasks Found</p>`);
-            return; 
+            return;
         }
 
         filteredTasks.forEach(task => {
@@ -93,7 +105,6 @@ $(document).ready(function () {
                     </div>
                 </div>
             `;
-
             container.append(card);
         });
     }
@@ -105,17 +116,12 @@ $(document).ready(function () {
         let deadlineFilter = $("#SelectTaskDeadline").val();
 
         let filteredTasks = tasks_array.filter(task => {
-            let Search = task.name.toLowerCase().includes(searchValue)
-            
+            let Search = task.name.toLowerCase().includes(searchValue);
             let Category = categoryFilter == "All Categories" || task.category == categoryFilter;
-            
             let Status = statusFilter == "All Status" || task.status == statusFilter;
-            
-            let Deadline = deadlineFilter == "All Deadlines" || 
-            getDueText(task.deadline).toLowerCase().includes(deadlineFilter.toLowerCase());
+            let Deadline = matchDeadlineFilter(task.deadline, deadlineFilter);
 
             return Search && Category && Status && Deadline;
-            
         });
 
         renderFilteredTasks(filteredTasks);
@@ -126,7 +132,7 @@ $(document).ready(function () {
     }
 
     function getStatusBadge(status) {
-        switch(status) {
+        switch (status) {
             case 'Completed':
                 return '<span class="badge bg-success">Completed</span>';
             case 'In Progress':
@@ -141,22 +147,23 @@ $(document).ready(function () {
     function deleteTask(taskId) {
         if (confirm("Are you sure you want to delete this task?")) {
             tasks_array = tasks_array.filter(task => task.id != taskId);
+            saveTasks(); 
             renderTasks();
         } else {
-            alert("Deletion cancelled!");
+            alert("Something Wrong");   
         }
     }
 
     function editTask(taskId) {
         let taskToEdit = tasks_array.find(task => task.id == taskId);
-        
+
         if (taskToEdit) {
             $("#taskName").val(taskToEdit.name);
             $("#taskDesc").val(taskToEdit.description);
             $("#taskCategory").val(taskToEdit.category);
             $("#taskDeadline").val(taskToEdit.deadline);
             $("#taskStatus").val(taskToEdit.status);
-            
+
             $("#AddTask").text("Update Task").removeClass("btn-primary").addClass("btn-warning");
 
             isEditing = true;
@@ -166,8 +173,8 @@ $(document).ready(function () {
 
     function updateTask(taskId, name, description, category, deadline, status) {
         let taskIndex = tasks_array.findIndex(task => task.id == taskId);
-        
-        if (taskIndex != -1) {
+
+        if (taskIndex != -1) {  
             tasks_array[taskIndex] = {
                 id: taskId,
                 name,
@@ -176,6 +183,7 @@ $(document).ready(function () {
                 deadline,
                 status
             };
+            saveTasks(); 
             resetEditMode();
             alert("Task updated successfully!");
         }
@@ -187,11 +195,27 @@ $(document).ready(function () {
 
         let diff = Math.ceil((dueDate - today) / (1000 * 60 * 60 * 24));
 
-        if (diff === 0) return `Due Today`;
+        if (diff == 0) return `Due Today`;
         if (diff > 0) return `Due in ${diff} days`;
-
         return `Past Due`;
     }
+
+    function matchDeadlineFilter(deadline, filter) {
+        if (filter == "All Deadlines") return true;
+
+        let today = new Date();
+        let dueDate = new Date(deadline);
+
+        let diff = Math.ceil((dueDate - today) / (1000 * 60 * 60 * 24));
+
+        if (filter == "Today") return diff == 0;
+        if (filter == "Tomorrow") return diff == 1;
+        if (filter == "Past Due") return diff < 0;
+        if (filter == "Next 7 Days") return diff >= 0 && diff <= 7;
+        
+        return true;
+    }   
+
 
     function resetEditMode() {
         isEditing = false;
@@ -209,11 +233,52 @@ $(document).ready(function () {
         resetEditMode();
     }
 
+    function validateForm() {
+        let valid = true;
+
+        $("#TNameError, #TDescriptionError, #TCategoryError, #TDeadlineError, #TStatusError")
+            .text("").css("color", "red");
+
+        let name = $("#taskName").val().trim();
+        let description = $("#taskDesc").val().trim();
+        let category = $("#taskCategory").val();
+        let deadline = $("#taskDeadline").val();
+        let status = $("#taskStatus").val();
+
+        if (name == "") {
+            $("#TNameError").text("Task name is required");
+            valid = false;
+        }
+
+        if (description == "") {
+            $("#TDescriptionError").text("Description is required");
+            valid = false;
+        }
+
+        if (category == "") {
+            $("#TCategoryError").text("Select a category");
+            valid = false;
+        }
+
+        if (deadline == "") {
+            $("#TDeadlineError").text("Deadline is required");
+            valid = false;
+        }
+
+        if (status == "") {
+            $("#TStatusError").text("Select a status");
+            valid = false;
+        }
+        return valid;
+    }
+
+
     function resetFilter() {
         $("#SelectTaskCategory").val("All Categories");
         $("#SelectTaskStatus").val("All Status");
         $("#SelectTaskDeadline").val("All Deadlines");
-        $("#searchInput").val(""); 
-        renderTasks(); 
+        $("#searchInput").val("");
+        renderTasks();
     }
+
 });

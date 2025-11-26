@@ -17,33 +17,40 @@
       <div class="col-lg-4">
         <div class="card shadow-sm">
           <div class="card-body">
-            <h4 class="fw-semibold mb-3">Add New Task</h4>
+            <form>
+              <h4 class="fw-semibold mb-3">Add New Task</h4>  
 
-            <label class="form-label">Task Name</label>
-            <input id="taskName" type="text" class="form-control mb-3" placeholder="Enter task name">
+              <label class="form-label">Task Name</label><br>
+              <span id="TNameError"></span>
+              <input id="taskName" type="text" class="form-control mb-3" placeholder="Enter task name">
 
-            <label class="form-label">Description</label>
-            <textarea id="taskDesc" class="form-control mb-3" rows="3" placeholder="Enter task description"></textarea>
+              <label class="form-label">Description</label><br>
+              <span id="TDescriptionError"></span>
+              <textarea id="taskDesc" class="form-control mb-3" rows="3" placeholder="Enter task description"></textarea>
+              
+              <span id="TCategoryError"></span>
+              <label class="form-label">Category</label>
+              <select id="taskCategory" class="form-select mb-3">
+                <option selected>Personal</option>
+                <option>Work</option>
+                <option>Shopping</option>
+                <option>Other</option>
+              </select>
+              
+              <label class="form-label">Deadline</label><br>
+              <span id="TDeadlineError"></span>
+              <input id="taskDeadline" type="date" class="form-control mb-3">
+              
+              <span id="TStatusError"></span>
+              <label class="form-label">Status</label>
+              <select id="taskStatus" class="form-select mb-4">
+                <option selected>In Progress</option>
+                <option>Completed</option>
+                <option>Pending</option>
+              </select>
 
-            <label class="form-label">Category</label>
-            <select id="taskCategory" class="form-select mb-3">
-              <option selected>Personal</option>
-              <option>Work</option>
-              <option>Shopping</option>
-              <option>Other</option>
-            </select>
-
-            <label class="form-label">Deadline</label>
-            <input id="taskDeadline" type="date" class="form-control mb-3">
-
-            <label class="form-label">Status</label>
-            <select id="taskStatus" class="form-select mb-4">
-              <option selected>In Progress</option>
-              <option>Completed</option>
-              <option>Pending</option>
-            </select>
-
-            <button id="AddTask" class="btn btn-primary w-100">Add Task</button>
+              <button id="AddTask" class="btn btn-primary w-100">Add Task</button>
+            </form>
           </div>
         </div>
       </div>
@@ -82,9 +89,10 @@
                 <label class="form-label">Deadline</label>
                 <select id="SelectTaskDeadline" class="form-select">
                   <option>All Deadlines</option>
-                  <option>In Progress</option>
-                  <option>Completed</option>
-                  <option>Pending</option>
+                  <option>Today</option>
+                  <option>Tomorrow</option>
+                  <option>Past Due</option>
+                  <option>Next 7 Days</option>
                 </select>
               </div>
             </div>
@@ -104,6 +112,7 @@
   </div>
 
   <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
   <script src="main.js"></script>
 
